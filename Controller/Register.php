@@ -22,8 +22,10 @@ class Register extends BaseController
     {
         $token = $this->request->getStringParam('token');
         $user_id = $this->request->getIntegerParam('user_id');
+        $expected = (string) $this->userMetadataModel->get($user_id, 'registration_token');
 
-        if ($this->userMetadataModel->get($user_id, 'registration_token') === $token) {
+        // An empty stored token means there is no pending registration for this user.
+        if ($expected !== '' && is_string($token) && hash_equals($expected, $token)) {
             $this->userModel->update(array('id' => $user_id, 'is_active' => 1));
             $this->userMetadataModel->remove($user_id, 'registration_token');
         }
@@ -57,7 +59,16 @@ class Register extends BaseController
      */
     public function save()
     {
-        $values = $this->request->getValues();
+        $input = $this->request->getValues();
+        $values = array();
+
+        // Copy only the fields of the sign-up form: the rest of the users table (role, api_access_token...) must not be set here.
+        foreach (array('username', 'name', 'email', 'password', 'confirmation', 'timezone', 'language', 'notifications_enabled') as $field) {
+            if (array_key_exists($field, $input)) {
+                $values[$field] = $input[$field];
+            }
+        }
+
         list($valid, $errors) = $this->registrationValidator->validateCreation($values);
 
         if ($valid) {

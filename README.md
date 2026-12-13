@@ -15,7 +15,7 @@ Author
 Requirements
 ------------
 
-- Kanboard version >= 1.0.37
+- Kanboard version >= 1.2.46
 - Kanboard configured to send emails
 
 Installation
@@ -35,9 +35,15 @@ Documentation
 ### Workflow
 
 - From the login page a link to the sign up form is displayed
-- The user fill the form and submit
-- The user account is created but it's disabled
-- The user has to validate his email address to enable the account
+- The user fills the form (username, name, email...) and submits it; no password is asked at this step
+- The user account is created but it's disabled, and an email with an activation link is sent
+- The activation link opens a page where the user chooses a password; submitting it enables the account
+- Activation links expire after 48 hours
+
+Since the password is chosen from the activation link, only the person who controls the mailbox can use the account.
+Opening the link does not change anything by itself, so mail scanners that follow links do not activate accounts.
+
+A pending account whose link has expired stays disabled: an administrator must delete it before the person can sign up again with the same username.
 
 ### Domain restriction
 

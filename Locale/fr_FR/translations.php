@@ -11,7 +11,7 @@ return array(
     'Send email verification' => 'Envoyer le courriel de vérification',
     'Email verification' => 'Vérification de l\'adresse email',
     'You are not allowed to register' => 'Vous n\'êtes pas autorisé à vous inscrire',
-    'Allow people to sign up themselves on Kanboard' => 'Autoriser les gens à s\'inscrire eux-même à Kanboard',
+    'Allow people to sign up themselves on Kanboard' => 'Autoriser les gens à s\'inscrire eux-mêmes à Kanboard',
     'Activate your account' => 'Activez votre compte',
     'Activate my account' => 'Activer mon compte',
     'Choose a password for the account %s.' => 'Choisissez un mot de passe pour le compte %s.',
@@ -24,4 +24,6 @@ return array(
     'If you did not sign up, ignore this email: no account will be activated.' => 'Si vous ne vous êtes pas inscrit, ignorez ce courriel : aucun compte ne sera activé.',
     'Too many sign-ups from your network, try again later.' => 'Trop d\'inscriptions depuis votre réseau, réessayez plus tard.',
     'A sign-up with this email address is waiting for activation: use the link in that email, or try again after it expires.' => 'Une inscription avec cette adresse email attend d\'être activée : utilisez le lien reçu par courriel, ou réessayez après son expiration.',
+    'Registration' => 'Inscription',
+    'The email is required' => 'L\'adresse email est obligatoire',
 );

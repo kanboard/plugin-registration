@@ -6,6 +6,10 @@ use Kanboard\Core\Plugin\Base;
 use Kanboard\Core\Security\Role;
 use Kanboard\Core\Translator;
 
+// Sign-ups allowed from one IP address per window (seconds); override them in config.php.
+defined('REGISTRATION_MAX_SIGNUPS_PER_IP') or define('REGISTRATION_MAX_SIGNUPS_PER_IP', 5);
+defined('REGISTRATION_SIGNUP_WINDOW') or define('REGISTRATION_SIGNUP_WINDOW', 3600);
+
 class Plugin extends Base
 {
     public function initialize()
@@ -26,6 +30,7 @@ class Plugin extends Base
     public function getClasses()
     {
         return array(
+            'Plugin\Registration\Model' => array('RegistrationModel'),
             'Plugin\Registration\Validator' => array('RegistrationValidator'),
         );
     }

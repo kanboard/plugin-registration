@@ -22,4 +22,6 @@ return array(
     'Someone signed up on Kanboard with the username %s and this email address.' => 'Quelqu\'un s\'est inscrit sur Kanboard avec le nom d\'utilisateur %s et cette adresse email.',
     'This link expires in 48 hours.' => 'Ce lien expire dans 48 heures.',
     'If you did not sign up, ignore this email: no account will be activated.' => 'Si vous ne vous êtes pas inscrit, ignorez ce courriel : aucun compte ne sera activé.',
+    'Too many sign-ups from your network, try again later.' => 'Trop d\'inscriptions depuis votre réseau, réessayez plus tard.',
+    'A sign-up with this email address is waiting for activation: use the link in that email, or try again after it expires.' => 'Une inscription avec cette adresse email attend d\'être activée : utilisez le lien reçu par courriel, ou réessayez après son expiration.',
 );

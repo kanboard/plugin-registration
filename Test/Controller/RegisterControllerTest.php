@@ -4,8 +4,10 @@ namespace KanboardTests\units;
 
 use Kanboard\Core\Http\Request;
 use Kanboard\Core\Http\Response;
+use Kanboard\Core\Mail\Client;
 use Kanboard\Core\Security\Role;
 use Kanboard\Plugin\Registration\Controller\Register;
+use Kanboard\Plugin\Registration\Model\RegistrationModel;
 use Kanboard\Plugin\Registration\Plugin;
 
 class RegisterControllerTest extends Base
@@ -48,6 +50,7 @@ class RegisterControllerTest extends Base
         $this->assertEmpty($user['api_access_token']);
         $this->assertEmpty($user['password'], 'The password is chosen on the activation page, not at sign-up');
         $this->assertNotEmpty($this->container['userMetadataModel']->get($user['id'], 'registration_token'));
+        $this->assertSame('203.0.113.10', $this->container['userMetadataModel']->get($user['id'], 'registration_ip'));
 
         $expiration = (int) $this->container['userMetadataModel']->get($user['id'], 'registration_token_expiration');
         $this->assertGreaterThan(time() + Register::TOKEN_LIFETIME - 60, $expiration);
@@ -132,6 +135,7 @@ class RegisterControllerTest extends Base
         $this->assertTrue(password_verify('Passw0rd123', $user['password']));
         $this->assertSame('', $this->container['userMetadataModel']->get($user_id, 'registration_token'));
         $this->assertSame('', $this->container['userMetadataModel']->get($user_id, 'registration_token_expiration'));
+        $this->assertSame('', $this->container['userMetadataModel']->get($user_id, 'registration_ip'));
     }
 
     public function testConfirmWithMismatchedPasswords()
@@ -205,6 +209,69 @@ class RegisterControllerTest extends Base
         $this->assertEmpty($user['password']);
     }
 
+    public function testSignUpWithAnEmailAlreadyPendingIsRefused()
+    {
+        $this->container['emailClient'] = $this->createMock(Client::class);
+        $this->container['emailClient']->expects($this->once())->method('send');
+
+        $this->signUp('redirect', 'bob1', 'bob@example.test');
+        $this->signUp('html', 'bob2', 'bob@example.test');
+        $this->signUp('html', 'bob3', 'Bob+again@Example.test');
+
+        $this->assertNotEmpty($this->container['userModel']->getByUsername('bob1'));
+        $this->assertEmpty($this->container['userModel']->getByUsername('bob2'));
+        $this->assertEmpty($this->container['userModel']->getByUsername('bob3'));
+    }
+
+    public function testSignUpWithAnEmailAgainAfterActivation()
+    {
+        $this->signUp('redirect', 'bob1', 'bob@example.test');
+
+        $user = $this->container['userModel']->getByUsername('bob1');
+        $this->container['userMetadataModel']->remove($user['id'], 'registration_token');
+        $this->container['userModel']->update(array('id' => $user['id'], 'is_active' => 1));
+
+        $this->signUp('redirect', 'bob2', 'bob@example.test');
+        $this->assertNotEmpty($this->container['userModel']->getByUsername('bob2'));
+    }
+
+    public function testSignUpLimitPerIpAddress()
+    {
+        for ($i = 1; $i <= REGISTRATION_MAX_SIGNUPS_PER_IP; $i++) {
+            $this->signUp('redirect', 'user'.$i, 'user'.$i.'@example.test');
+        }
+
+        $this->signUp('html', 'refused', 'refused@example.test');
+        $this->assertEmpty($this->container['userModel']->getByUsername('refused'));
+
+        $this->signUp('redirect', 'other', 'other@example.test', '198.51.100.7');
+        $this->assertNotEmpty($this->container['userModel']->getByUsername('other'));
+    }
+
+    public function testOldSignUpsDoNotCountTowardsTheIpLimit()
+    {
+        for ($i = 1; $i <= REGISTRATION_MAX_SIGNUPS_PER_IP; $i++) {
+            $this->signUp('redirect', 'user'.$i, 'user'.$i.'@example.test');
+        }
+
+        $this->container['db']->table(RegistrationModel::METADATA_TABLE)
+            ->update(array('changed_on' => time() - REGISTRATION_SIGNUP_WINDOW - 1));
+
+        $this->signUp('redirect', 'later', 'later@example.test');
+        $this->assertNotEmpty($this->container['userModel']->getByUsername('later'));
+    }
+
+    private function signUp($expectedResponse, $username, $email, $ip = '203.0.113.10')
+    {
+        $this->buildRequest($expectedResponse, array(), array(
+            'csrf_token' => $this->container['token']->getCSRFToken(),
+            'username' => $username,
+            'email' => $email,
+        ), $ip);
+
+        (new Register($this->container))->save();
+    }
+
     private function createInactiveUser($username)
     {
         $user_id = $this->container['userModel']->create(array('username' => $username, 'is_active' => 0));
@@ -216,7 +283,7 @@ class RegisterControllerTest extends Base
     private function createPendingUser($username, $token, $expiration = null)
     {
         $user_id = $this->createInactiveUser($username);
-        $metadata = array('registration_token' => $token);
+        $metadata = array('registration_token' => $token, 'registration_ip' => '203.0.113.10');
 
         if ($expiration !== null) {
             $metadata['registration_token_expiration'] = $expiration;
@@ -235,11 +302,11 @@ class RegisterControllerTest extends Base
         $this->assertNotSame('', $this->container['userMetadataModel']->get($user_id, 'registration_token'));
     }
 
-    private function buildRequest($expectedResponse, array $get, array $post = array())
+    private function buildRequest($expectedResponse, array $get, array $post = array(), $ip = '203.0.113.10')
     {
         $this->container['request'] = new Request(
             $this->container,
-            array('REQUEST_METHOD' => empty($post) ? 'GET' : 'POST'),
+            array('REQUEST_METHOD' => empty($post) ? 'GET' : 'POST', 'REMOTE_ADDR' => $ip),
             empty($get) ? array('controller' => 'Register') : $get,
             $post,
             array(),

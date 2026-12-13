@@ -79,6 +79,7 @@ class Register extends BaseController
 
         $this->userMetadataModel->remove($user_id, 'registration_token');
         $this->userMetadataModel->remove($user_id, 'registration_token_expiration');
+        $this->userMetadataModel->remove($user_id, 'registration_ip');
 
         $this->flash->success(t('Your account is activated, you can now sign in.'));
         return $this->response->redirect($this->helper->url->to('AuthController', 'login'));
@@ -121,13 +122,24 @@ class Register extends BaseController
         }
 
         list($valid, $errors) = $this->registrationValidator->validateCreation($values);
+        $ip = $this->request->getIpAddress();
+
+        if ($valid && $this->registrationModel->countRecentRegistrations($ip) >= REGISTRATION_MAX_SIGNUPS_PER_IP) {
+            $valid = false;
+            $this->flash->failure(t('Too many sign-ups from your network, try again later.'));
+        }
+
+        if ($valid && $this->registrationModel->hasPendingRegistration($values['email'])) {
+            $valid = false;
+            $errors = array('email' => array(t('A sign-up with this email address is waiting for activation: use the link in that email, or try again after it expires.')));
+        }
 
         if ($valid) {
             $values['is_active'] = 0;
             $user_id = $this->userModel->create($values);
 
             if ($user_id !== false) {
-                $this->postCreation($values, $user_id);
+                $this->postCreation($values, $user_id, $ip);
                 $this->flash->success(t('Check your email to activate your account.'));
                 return $this->response->redirect($this->helper->url->to('AuthController', 'login'));
             } else {
@@ -144,13 +156,17 @@ class Register extends BaseController
      * @access private
      * @param  array   $values
      * @param  integer $user_id
+     * @param  string  $ip
      */
-    private function postCreation(array $values, $user_id)
+    private function postCreation(array $values, $user_id, $ip)
     {
         $token = $this->token->getToken();
+
+        // Saved together so they share the same changed_on timestamp, used by the sign-up limits.
         $this->userMetadataModel->save($user_id, array(
             'registration_token' => $token,
             'registration_token_expiration' => time() + self::TOKEN_LIFETIME,
+            'registration_ip' => $ip,
         ));
 
         if (! empty($values['notifications_enabled'])) {

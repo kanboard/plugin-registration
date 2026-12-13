@@ -15,12 +15,6 @@
         <?= $this->form->label(t('Email'), 'email') ?>
         <?= $this->form->email('email', $values, $errors, array('required')) ?>
 
-        <?= $this->form->label(t('Password'), 'password') ?>
-        <?= $this->form->password('password', $values, $errors, array('required')) ?>
-
-        <?= $this->form->label(t('Confirmation'), 'confirmation') ?>
-        <?= $this->form->password('confirmation', $values, $errors, array('required')) ?>
-
         <?= $this->form->label(t('Timezone'), 'timezone') ?>
         <?= $this->form->select('timezone', $timezones, $values, $errors) ?>
 

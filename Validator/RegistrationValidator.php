@@ -30,7 +30,8 @@ class RegistrationValidator extends UserValidator
             new Validators\Required('email', t('The email is required')),
         );
 
-        $v = new Validator($values, array_merge($rules, $this->commonValidationRules(), $this->commonPasswordValidationRules()));
+        // The password is chosen on the activation page, by whoever controls the mailbox.
+        $v = new Validator($values, array_merge($rules, $this->commonValidationRules()));
         $result = $v->execute();
         $errors = $v->getErrors();
 
@@ -42,6 +43,23 @@ class RegistrationValidator extends UserValidator
         return array(
             $result,
             $errors,
+        );
+    }
+
+    /**
+     * Validate the password chosen on the activation page
+     *
+     * @access public
+     * @param  array   $values           Form values
+     * @return array   $valid, $errors   [0] = Success or not, [1] = List of errors
+     */
+    public function validateActivation(array $values)
+    {
+        $v = new Validator($values, $this->commonPasswordValidationRules());
+
+        return array(
+            $v->execute(),
+            $v->getErrors(),
         );
     }
 
